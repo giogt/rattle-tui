@@ -10,24 +10,22 @@ The name is a nod to ratatui, with a rattle because this one is a snake.
 - macOS or Linux
 - A terminal with ANSI color support and box-drawing characters
 - Rust 1.88 or newer to build
+- [`just`](https://github.com/casey/just) command runner to drive the build
 
 ## Run
 
 ```sh
-cargo run --release
+just run
 ```
 
-To install it from the repository:
-
-```sh
-cargo install --git https://github.com/giogt/rattle-tui.git
-rattle-tui
-```
+Run `just` with no arguments to list all available recipes. For a quicker
+edit–build–run cycle during development, `just run-debug` skips the release
+optimizations.
 
 To build a standalone release binary:
 
 ```sh
-cargo build --release
+just build
 ./target/release/rattle-tui
 ```
 
@@ -94,10 +92,12 @@ layout, styling, resize notices, and state messages.
 ## Development
 
 ```sh
-cargo test
-cargo clippy --all-targets -- -D warnings
-cargo fmt --check
+just check
 ```
+
+`just check` runs the formatting check, clippy, and the test suite. Use
+`just fmt` to fix formatting in place, and `just clean` to remove build
+artifacts.
 
 The test suite covers game rules, speed selection and acceleration, key
 mapping, tick deadline scheduling, resize behavior, and rendered layout.
