@@ -1,0 +1,24 @@
+[package]
+name = "rattle-tui"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "A rattling good Snake game for the terminal"
+license = "MIT"
+repository = "https://github.com/giogt/rattle-tui"
+readme = "README.md"
+keywords = ["game", "snake", "tui", "terminal"]
+categories = ["command-line-utilities", "games"]
+
+[dependencies]
+crossterm = "0.29"
+fastrand = "2"
+ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }
+
+[target.'cfg(unix)'.dependencies]
+signal-hook = { version = "0.4", default-features = false }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

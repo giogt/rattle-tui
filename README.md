@@ -1,35 +1,34 @@
 # Rattle TUI
 
-A small Snake game for the terminal on macOS and Linux, written in Go with
-no third-party dependencies.
+A small Snake game for the terminal on macOS and Linux, written in Rust with
+[ratatui](https://ratatui.rs) and crossterm.
 
-The name is a nod to [ratatui](https://ratatui.rs), with a rattle because
-this one is a snake.
+The name is a nod to ratatui, with a rattle because this one is a snake.
 
 ## Requirements
 
 - macOS or Linux
 - A terminal with ANSI color support and box-drawing characters
-- Go 1.22 or newer to build
+- Rust 1.88 or newer to build
 
 ## Run
 
 ```sh
-go run .
+cargo run --release
 ```
 
-To install it into your Go bin directory:
+To install it from the repository:
 
 ```sh
-go install github.com/giogt/rattle-tui@latest
+cargo install --git https://github.com/giogt/rattle-tui.git
 rattle-tui
 ```
 
-To build a standalone binary:
+To build a standalone release binary:
 
 ```sh
-go build -o rattle-tui .
-./rattle-tui
+cargo build --release
+./target/release/rattle-tui
 ```
 
 ## Controls
@@ -71,41 +70,37 @@ when the window is enlarged again.
 
 ## How it works
 
-The project uses only the Go standard library. A small termios wrapper puts
-the terminal into raw mode, reads its size, and restores the original settings
-on every exit path, including signals. The UI uses the alternate screen and
-redraws a complete frame on each change.
+The game uses a single-threaded poll loop: no threads or async runtime are
+needed. The app keeps one reschedulable tick deadline, and the loop polls
+crossterm for input and resize events until that deadline. Pausing clears the
+deadline and resuming schedules a fresh one, so there is no stale timer to
+guard against. Terminal setup and cleanup, including panic handling and
+`SIGINT`/`SIGTERM`/`SIGHUP` exits, are handled by ratatui, crossterm, and
+signal-hook.
 
 ```text
-main.go                     Entry point
-internal/game/game.go       Rules: movement, growth, collisions, food, speed
-internal/ui/model.go        Input/tick state machine with stale-tick protection
-internal/ui/keys.go         Key and escape-sequence parser
-internal/ui/render.go       ANSI layout and rendering
-internal/ui/app.go          Event loop, timers, resize handling, cleanup
-internal/term/term.go       Raw mode and terminal size via termios ioctls
+src/main.rs     Terminal setup, event loop, signal handling, cleanup
+src/game.rs     Rules: movement, growth, collisions, food, speed
+src/app.rs      Input/tick state machine with one reschedulable deadline
+src/input.rs    Crossterm key mapping
+src/ui.rs       ratatui layout and rendering
 ```
 
 Game logic is independent of the terminal and takes an injectable random
 source, so food placement and every state transition can be tested
-deterministically. Rendering is also pure: it takes a terminal size and
-returns complete screen lines.
+deterministically. Rendering is tested against ratatui's `TestBackend` for
+layout, styling, resize notices, and state messages.
 
 ## Development
 
 ```sh
-go test ./...
-go vet ./...
+cargo test
+cargo clippy --all-targets -- -D warnings
+cargo fmt --check
 ```
 
-The test suite covers game rules, speed selection, key parsing, stale timer
-generations, resize behavior, and rendered layout. Linux builds can be
-checked from macOS with:
-
-```sh
-GOOS=linux GOARCH=amd64 go build ./...
-GOOS=linux GOARCH=arm64 go build ./...
-```
+The test suite covers game rules, speed selection and acceleration, key
+mapping, tick deadline scheduling, resize behavior, and rendered layout.
 
 ## License
 
